@@ -33,6 +33,11 @@ if ($isRender) {
 }
 
 // Local XAMPP defaults
+$basePath = getenv('BASE_PATH');
+if ($basePath === false) {
+    $basePath = detect_app_env() === 'local' ? '/DASW' : '';
+}
+
 return [
     'db' => [
         'host' => getenv('DB_HOST') ?: '127.0.0.1',
@@ -46,7 +51,7 @@ return [
     ],
     'app_name' => 'DASW',
     // Local XAMPP folder. Online subdomain root → use '' (empty string).
-    'base_path' => getenv('BASE_PATH') ?: '/DASW',
+    'base_path' => $basePath,
     // Ask Warlen: groq (free, InfinityFree-friendly) or openai
     'chat_provider' => getenv('CHAT_PROVIDER') ?: 'groq',
     'chat_api_key' => getenv('CHAT_API_KEY') ?: '',
