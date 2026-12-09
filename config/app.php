@@ -33,7 +33,11 @@ if ($isRender) {
 }
 
 // Local XAMPP defaults
-$basePath = getenv('BASE_PATH');
+$host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+$isVercel = getenv('VERCEL') === '1'
+    || isset($_SERVER['VERCEL'])
+    || str_ends_with($host, '.vercel.app');
+$basePath = $isVercel ? '' : getenv('BASE_PATH');
 if ($basePath === false) {
     $basePath = detect_app_env() === 'local' ? '/DASW' : '';
 }

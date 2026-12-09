@@ -1,0 +1,20 @@
+{
+  "rewrites": [
+    {
+      "source": "/DASW",
+      "destination": "/"
+    },
+    {
+      "source": "/DASW/:path*",
+      "destination": "/:path*"
+    },
+    {
+      "source": "/dasw",
+      "destination": "/"
+    },
+    {
+      "source": "/dasw/:path*",
+      "destination": "/:path*"
+    }
+  ]
+}
