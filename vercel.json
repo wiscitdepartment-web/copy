@@ -1,19 +1,11 @@
 {
   "rewrites": [
     {
-      "source": "/DASW",
+      "source": "/:legacy([Dd][Aa][Ss][Ww])",
       "destination": "/"
     },
     {
-      "source": "/DASW/:path*",
-      "destination": "/:path*"
-    },
-    {
-      "source": "/dasw",
-      "destination": "/"
-    },
-    {
-      "source": "/dasw/:path*",
+      "source": "/:legacy([Dd][Aa][Ss][Ww])/:path*",
       "destination": "/:path*"
     }
   ]
