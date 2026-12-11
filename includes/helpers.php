@@ -96,6 +96,15 @@ function asset_url(string $rel): string
     return base_url($rel) . ($mtime ? '?v=' . $mtime : '');
 }
 
+function assert_db_user_is_not_tls_mode(string $user): void
+{
+    if (in_array(strtoupper(trim($user)), ['REQUIRED', 'PREFERRED', 'VERIFY_CA', 'VERIFY_IDENTITY'], true)) {
+        throw new RuntimeException(
+            'Invalid DB_USER: it contains a TLS mode. Set DB_USER to the full TiDB Cloud username, including its generated prefix, and set DB_SSL_MODE separately (for example, REQUIRED).'
+        );
+    }
+}
+
 function db(): PDO
 {
     static $pdo;
@@ -114,6 +123,8 @@ function db(): PDO
     $sslCa = (string) ($cfg['ssl_ca'] ?? '');
     $sslCert = (string) ($cfg['ssl_cert'] ?? '');
     $sslKey = (string) ($cfg['ssl_key'] ?? '');
+
+    assert_db_user_is_not_tls_mode($user);
 
     // InfinityFree: never use localhost — use sql###.infinityfree.com from the panel
     if ($host === 'localhost' || $host === '127.0.0.1') {
