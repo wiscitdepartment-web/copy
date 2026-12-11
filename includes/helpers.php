@@ -141,8 +141,12 @@ function db(): PDO
 
     // Aiven and other SSL-required databases
     if ($sslMode === 'REQUIRED' || $sslCa !== '') {
-        if ($sslCa !== '' && is_file($sslCa)) {
+        if ($sslCa !== '') {
+            if (!is_file($sslCa) || !is_readable($sslCa)) {
+                throw new RuntimeException('Configured database CA certificate is missing or unreadable.');
+            }
             $options[PDO::MYSQL_ATTR_SSL_CA] = $sslCa;
+            $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
         }
         if ($sslCert !== '' && is_file($sslCert)) {
             $options[PDO::MYSQL_ATTR_SSL_CERT] = $sslCert;
@@ -1368,6 +1372,48 @@ function ensure_absent_for_date(string $date): void
     }
 }
 
+/** Insert missing absences for many dates in one database round trip. */
+function insert_absent_attendance_batch(PDO $pdo, array $dates, DateTimeImmutable $now): void
+{
+    $dates = array_values(array_unique($dates));
+    if ($dates === []) {
+        return;
+    }
+
+    $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    $insert = $driver === 'sqlite' ? 'INSERT OR IGNORE INTO' : 'INSERT IGNORE INTO';
+    $dateRows = implode(' UNION ALL ', array_fill(0, count($dates), 'SELECT ? AS attendance_date'));
+    $markedAt = $now->format('Y-m-d H:i:s');
+
+    $run = static function (bool $hasJoinedOn) use ($pdo, $insert, $dateRows, $dates, $markedAt): void {
+        $joinDayCondition = $hasJoinedOn
+            ? 'AND COALESCE(u.joined_on, DATE(u.created_at)) < backfill_dates.attendance_date'
+            : '';
+        $stmt = $pdo->prepare(
+            $insert . ' attendance (user_id, attendance_date, status, report_id, marked_at)
+             SELECT u.id, backfill_dates.attendance_date, \'absent\', NULL, ?
+             FROM users u
+             CROSS JOIN (' . $dateRows . ') AS backfill_dates
+             WHERE u.role = \'staff\' AND u.active = 1 ' . $joinDayCondition . '
+               AND NOT EXISTS (
+                 SELECT 1 FROM attendance a
+                 WHERE a.user_id = u.id AND a.attendance_date = backfill_dates.attendance_date
+               )'
+        );
+        $stmt->execute(array_merge([$markedAt], $dates));
+    };
+
+    try {
+        $run(true);
+    } catch (PDOException $e) {
+        if (!str_contains(strtolower($e->getMessage()), 'joined_on')) {
+            throw $e;
+        }
+        // Older databases may not have the joined_on column yet.
+        $run(false);
+    }
+}
+
 /**
  * Record Absent for every past working day (after the deadline) that has no attendance row,
  * so days nobody opened the app still count. Runs at most once per request, and again only
@@ -1404,9 +1450,21 @@ function ensure_absent_backfill(int $maxDays = 120): void
 
     $floor = now_dt()->modify('-' . $maxDays . ' days')->format('Y-m-d');
     $from = max((string) $row['earliest'], $floor);
-    foreach (working_dates_between($from, $today) as $day) {
-        ensure_absent_for_date($day);
-    }
+    $settings = get_settings();
+    $tz = new DateTimeZone($settings['timezone']);
+    $now = new DateTimeImmutable('now', $tz);
+    $dates = array_values(array_filter(
+        working_dates_between($from, $today),
+        static function (string $day) use ($settings, $tz, $now): bool {
+            $deadline = DateTimeImmutable::createFromFormat(
+                'Y-m-d H:i:s',
+                $day . ' ' . $settings['advance_deadline'],
+                $tz
+            );
+            return $deadline !== false && $now >= $deadline;
+        }
+    ));
+    insert_absent_attendance_batch(db(), $dates, $now);
 
     if (session_status() === PHP_SESSION_ACTIVE) {
         $_SESSION['absent_backfill_sig'] = $signature;

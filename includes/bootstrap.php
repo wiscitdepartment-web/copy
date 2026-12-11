@@ -1,11 +1,36 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/helpers.php';
+
+$host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+$isVercel = getenv('VERCEL') === '1'
+    || isset($_SERVER['VERCEL'])
+    || str_ends_with($host, '.vercel.app');
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
+    if ($isVercel) {
+        require_once __DIR__ . '/database_session_handler.php';
+        try {
+            session_set_save_handler(new DatabaseSessionHandler(db()), true);
+        } catch (Throwable $e) {
+            error_log('Unable to initialize shared PHP sessions.');
+        }
+    }
+
+    $forwardedProto = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+    $secureCookie = $isVercel
+        || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || $forwardedProto === 'https';
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => $secureCookie,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
     session_start();
 }
-
-require_once __DIR__ . '/helpers.php';
 
 // Reject POSTs without a valid CSRF token before any page logic runs.
 csrf_protect();

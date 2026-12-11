@@ -10,6 +10,10 @@ declare(strict_types=1);
 
 // Detect if running on Render
 $isRender = isset($_SERVER['RENDER']) || (isset($_SERVER['HTTP_HOST']) && str_contains((string) $_SERVER['HTTP_HOST'], 'onrender.com'));
+$dbHost = strtolower((string) (getenv('DB_HOST') ?: ''));
+$dbSslCa = getenv('DB_SSL_CA') ?: (str_ends_with($dbHost, '.tidbcloud.com')
+    ? __DIR__ . '/../certs/isrg-root-x1.pem'
+    : '');
 
 if ($isRender) {
     // Render: use environment variables, base_path must be empty since DocumentRoot points to DASW
@@ -22,7 +26,7 @@ if ($isRender) {
             'pass' => getenv('DB_PASS') ?: '',
             'charset' => 'utf8mb4',
             'ssl_mode' => getenv('DB_SSL_MODE') ?: '',
-            'ssl_ca' => getenv('DB_SSL_CA') ?: '',
+            'ssl_ca' => $dbSslCa,
         ],
         'app_name' => 'DASW',
         'base_path' => '', // Always empty on Render since DocumentRoot points to DASW
@@ -51,7 +55,7 @@ return [
         'pass' => getenv('DB_PASS') ?: '',
         'charset' => 'utf8mb4',
         'ssl_mode' => getenv('DB_SSL_MODE') ?: '',
-        'ssl_ca' => getenv('DB_SSL_CA') ?: '',
+        'ssl_ca' => $dbSslCa,
     ],
     'app_name' => 'DASW',
     // Local XAMPP folder. Online subdomain root → use '' (empty string).
