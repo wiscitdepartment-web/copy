@@ -700,12 +700,17 @@ $nextUsername = generate_staff_username();
                                         <?= $isActive ? 'Deactivate' : 'Activate' ?>
                                     </button>
                                 </form>
-                                <?php $deleteConfirmation = 'Permanently delete ' . (string) $s['name'] . ' (' . (string) $s['username'] . ')? This also removes their attendance, reports, overtime submissions, drafts, and other linked records. Use Deactivate to keep history.'; ?>
-                                <form method="post" class="m-0 inline" onsubmit="return confirm(<?= e(json_encode($deleteConfirmation, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)) ?>);">
+                                <form method="post" class="m-0 inline">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="delete_staff">
                                     <input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
-                                    <button class="dash-btn dash-btn-secondary usr-btn-danger" type="submit">Delete</button>
+                                    <button
+                                        class="dash-btn dash-btn-secondary usr-btn-danger"
+                                        type="button"
+                                        data-staff-delete-open
+                                        data-staff-name="<?= e((string) $s['name']) ?>"
+                                        data-staff-username="<?= e((string) $s['username']) ?>"
+                                    >Delete</button>
                                 </form>
                             </div>
                         </td>
@@ -782,8 +787,83 @@ $nextUsername = generate_staff_username();
         </div>
     </div>
 </div>
+<div id="staff-delete-modal" class="usr-delete-modal" hidden>
+    <div class="usr-delete-modal__backdrop" data-staff-delete-close aria-hidden="true"></div>
+    <section class="usr-delete-modal__panel" role="dialog" aria-modal="true" aria-labelledby="staff-delete-title" aria-describedby="staff-delete-description">
+        <div class="usr-delete-modal__badge" aria-hidden="true">!</div>
+        <p class="usr-delete-modal__eyebrow">Permanent action</p>
+        <h2 id="staff-delete-title" class="usr-delete-modal__title">Delete staff member?</h2>
+        <p id="staff-delete-description" class="usr-delete-modal__description"></p>
+        <p class="usr-delete-modal__warning">This cannot be undone. Choose Deactivate instead if you need to keep their history.</p>
+        <div class="usr-delete-modal__actions">
+            <button type="button" class="usr-delete-modal__cancel" data-staff-delete-close data-staff-delete-cancel>Cancel</button>
+            <button type="button" class="usr-delete-modal__confirm" data-staff-delete-confirm>Delete permanently</button>
+        </div>
+    </section>
+</div>
 <script>
 (function () {
+    var deleteModal = document.getElementById('staff-delete-modal');
+    var deleteTitle = document.getElementById('staff-delete-title');
+    var deleteDescription = document.getElementById('staff-delete-description');
+    var deleteConfirm = deleteModal ? deleteModal.querySelector('[data-staff-delete-confirm]') : null;
+    var pendingDeleteForm = null;
+    var deleteOpener = null;
+
+    function closeDeleteModal() {
+        if (!deleteModal || deleteModal.hidden) return;
+        deleteModal.hidden = true;
+        document.body.classList.remove('overflow-hidden');
+        pendingDeleteForm = null;
+        if (deleteOpener) deleteOpener.focus();
+    }
+
+    if (deleteModal && deleteConfirm) {
+        document.querySelectorAll('[data-staff-delete-open]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                pendingDeleteForm = button.closest('form');
+                if (!pendingDeleteForm) return;
+                deleteOpener = button;
+                var name = button.getAttribute('data-staff-name') || 'this staff member';
+                var username = button.getAttribute('data-staff-username') || '';
+                deleteTitle.textContent = 'Delete ' + name + '?';
+                deleteDescription.textContent = 'The account' + (username ? ' (' + username + ')' : '') + ' and its attendance, reports, overtime submissions, drafts, and other linked records will be permanently removed.';
+                deleteModal.hidden = false;
+                document.body.classList.add('overflow-hidden');
+                deleteModal.querySelector('[data-staff-delete-cancel]').focus();
+            });
+        });
+
+        deleteModal.querySelectorAll('[data-staff-delete-close]').forEach(function (element) {
+            element.addEventListener('click', closeDeleteModal);
+        });
+        deleteConfirm.addEventListener('click', function () {
+            var form = pendingDeleteForm;
+            if (!form) return;
+            pendingDeleteForm = null;
+            form.requestSubmit();
+        });
+        deleteModal.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeDeleteModal();
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            var focusable = Array.prototype.slice.call(deleteModal.querySelectorAll('button:not([disabled])'));
+            if (!focusable.length) return;
+            var first = focusable[0];
+            var last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
+    }
+
     var modal = document.getElementById('staff-edit-modal');
     if (!modal) return;
     var form = document.getElementById('staff-edit-form');
