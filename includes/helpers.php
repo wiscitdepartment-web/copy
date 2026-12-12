@@ -2540,8 +2540,14 @@ function save_user_photo(int $userId, array $upload): ?string
     if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE || (int) ($upload['size'] ?? 0) > 5 * 1024 * 1024) {
         return 'The photo is too large. Use an image up to 5 MB.';
     }
+    if ($err !== UPLOAD_ERR_OK) {
+        return 'The upload did not finish. Please try again.';
+    }
+    if (!extension_loaded('gd') || !function_exists('imagecreatefromstring')) {
+        return 'Image uploads are unavailable because the GD extension is not enabled. Contact the administrator.';
+    }
     $tmp = (string) ($upload['tmp_name'] ?? '');
-    if ($err !== UPLOAD_ERR_OK || $tmp === '' || !is_uploaded_file($tmp)) {
+    if ($tmp === '' || !is_uploaded_file($tmp)) {
         return 'The upload did not finish. Please try again.';
     }
     $mime = (string) (new finfo(FILEINFO_MIME_TYPE))->file($tmp);

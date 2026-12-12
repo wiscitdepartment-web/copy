@@ -1,8 +1,15 @@
 FROM php:8.2-apache
 
-# Install MySQL extension and mail utilities
-RUN docker-php-ext-install pdo pdo_mysql && \
-    apt-get update && apt-get install -y msmtp ca-certificates && \
+# Install database and image extensions, plus mail utilities
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libfreetype6-dev \
+        libjpeg62-turbo-dev \
+        libpng-dev \
+        libwebp-dev \
+        msmtp \
+        ca-certificates && \
+    docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp && \
+    docker-php-ext-install pdo pdo_mysql gd && \
     rm -rf /var/lib/apt/lists/*
 
 # Configure PHP to use msmtp for sendmail
