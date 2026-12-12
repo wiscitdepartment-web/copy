@@ -56,7 +56,7 @@ function resend_send_email(string $to, string $subject, string $htmlContent, arr
     return $data;
 }
 
-function send_employee_credentials_email(string $to, string $name, string $username, string $password, string $loginUrl): void
+function resend_send_employee_credentials_email(string $to, string $name, string $username, string $password, string $loginUrl): void
 {
     $html = <<<HTML
 <!DOCTYPE html>
@@ -113,11 +113,27 @@ function send_employee_credentials_email(string $to, string $name, string $usern
 </html>
 HTML;
 
-    try {
-        $result = resend_send_email($to, 'Your DASW Account Credentials', $html);
-        error_log('Resend email sent successfully to ' . $to . ': ' . json_encode($result));
-    } catch (Throwable $e) {
-        // Log error but don't fail the user creation
-        error_log('Failed to send credential email to ' . $to . ': ' . $e->getMessage());
-    }
+    $result = resend_send_email($to, 'Your DASW Account Credentials', $html);
+    error_log('Resend email sent successfully to ' . $to . ': ' . json_encode($result));
+}
+
+function resend_send_employee_email_update_notice(string $to, string $name, string $loginUrl): void
+{
+    $name = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $loginUrl = htmlspecialchars($loginUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $html = <<<HTML
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>DASW account update</title></head>
+<body style="font-family:Arial,sans-serif;line-height:1.6;color:#333">
+    <p>Dear <strong>{$name}</strong>,</p>
+    <p>The email address associated with your DASW account was updated by HR. This address will be used for future account messages.</p>
+    <p>You can sign in to DASW here: <a href="{$loginUrl}">DASW login</a>.</p>
+    <p>If you were not expecting this change, please contact HR.</p>
+</body>
+</html>
+HTML;
+
+    $result = resend_send_email($to, 'Your DASW account email was updated', $html);
+    error_log('Resend email update notice sent successfully to ' . $to . ': ' . json_encode($result));
 }

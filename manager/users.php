@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/bootstrap.php';
-require_once __DIR__ . '/../includes/gmail_smtp.php';
+require_once __DIR__ . '/../includes/email.php';
 
 $user = require_manager();
 $departments = db()->query('SELECT id, name FROM departments ORDER BY name')->fetchAll();
@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
     } elseif ($action === 'update') {
         $id = (int) posted_text($_POST, 'id');
-        $curStmt = db()->prepare("SELECT username, COALESCE(joined_on, DATE(created_at)) AS joined_on FROM users WHERE id = ? AND role = 'staff' LIMIT 1");
+        $curStmt = db()->prepare("SELECT username, email, COALESCE(joined_on, DATE(created_at)) AS joined_on FROM users WHERE id = ? AND role = 'staff' LIMIT 1");
         $curStmt->execute([$id]);
         $cur = $curStmt->fetch();
         if (!$cur) {
@@ -113,6 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'New password must be 8+ characters, or 3 capital letters + 3 numbers (e.g. KMP472).';
         }
         $oldJoin = (string) $cur['joined_on'];
+        $emailChanged = strcasecmp(trim((string) ($cur['email'] ?? '')), trim($f['email'])) !== 0;
         if ($error === null && $f['joined_on'] > $oldJoin) {
             $kept = db()->prepare(
                 'SELECT MIN(d) FROM (
@@ -165,7 +166,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($f['joined_on'] < $oldJoin) {
             $notes[] = 'Past working days from the new start date with no record will be marked Absent.';
         }
-        flash('success', trim('Staff updated. ' . implode(' ', $notes)));
+        $emailNote = '';
+        if ($password !== '' && !empty($f['email'])) {
+            try {
+                send_employee_credentials_email($f['email'], $f['name'], $newUsername, $password, base_url('login.php'));
+                $emailNote = ' Updated credentials sent to ' . $f['email'] . '.';
+            } catch (Throwable $e) {
+                error_log('Failed to send updated credential email: ' . $e->getMessage());
+                $emailNote = ' Password updated, but the credential email failed. Check the email configuration and server logs.';
+            }
+        } elseif ($password !== '') {
+            $emailNote = ' Password updated, but no email address is set to receive the credentials.';
+        } elseif ($emailChanged && !empty($f['email'])) {
+            try {
+                send_employee_email_update_notice($f['email'], $f['name'], base_url('login.php'));
+                $emailNote = ' Account email update notice sent to ' . $f['email'] . '.';
+            } catch (Throwable $e) {
+                error_log('Failed to send staff email update notice: ' . $e->getMessage());
+                $emailNote = ' Email address updated, but the notification email failed. Check the email configuration and server logs.';
+            }
+        } elseif ($emailChanged) {
+            $emailNote = ' Email address removed; no notification was sent.';
+        }
+        flash('success', trim('Staff updated. ' . implode(' ', $notes) . $emailNote));
     } elseif ($action === 'reset_password') {
         $id = (int) ($_POST['id'] ?? 0);
         $temp = generate_temp_password();
