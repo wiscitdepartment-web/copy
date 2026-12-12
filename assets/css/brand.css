@@ -2875,12 +2875,40 @@ html.dark .dasw-chat__disclaimer {
   display: none;
 }
 
+.usr-action-confirm-modal--reset .usr-action-confirm-modal__panel {
+  border: 1px solid rgba(255, 87, 46, 0.4);
+  border-top: 3px solid var(--brand-copper);
+  border-radius: 18px;
+  text-align: center;
+}
+
+.usr-action-confirm-modal--reset .usr-action-confirm-modal__badge {
+  margin-right: auto;
+  margin-left: auto;
+  border-color: transparent;
+  background: rgba(255, 87, 46, 0.15);
+  color: var(--brand-copper);
+}
+
+.usr-action-confirm-modal--reset .usr-action-confirm-modal__warning {
+  margin-top: 0.65rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.9rem;
+}
+
 .usr-action-confirm-modal__actions {
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 0.65rem;
   margin-top: 1.5rem;
+}
+
+.usr-action-confirm-modal--reset .usr-action-confirm-modal__actions {
+  justify-content: center;
 }
 
 .usr-action-confirm-modal__cancel,
@@ -2916,6 +2944,18 @@ html.dark .dasw-chat__disclaimer {
 
 .usr-action-confirm-modal__confirm:hover {
   background: #ffd166;
+}
+
+.usr-action-confirm-modal--reset .usr-action-confirm-modal__confirm {
+  min-width: 7.5rem;
+  border-radius: 9999px;
+  background: var(--brand-copper);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(242, 101, 34, 0.2);
+}
+
+.usr-action-confirm-modal--reset .usr-action-confirm-modal__confirm:hover {
+  background: #ff7445;
 }
 
 .usr-action-confirm-modal__cancel:focus-visible,

@@ -794,7 +794,7 @@ $nextUsername = generate_staff_username();
 <div id="staff-action-modal" class="usr-action-confirm-modal" hidden>
     <div class="usr-action-confirm-modal__backdrop" data-staff-action-close aria-hidden="true"></div>
     <section class="usr-action-confirm-modal__panel" role="dialog" aria-modal="true" aria-labelledby="staff-action-title" aria-describedby="staff-action-description">
-        <div class="usr-action-confirm-modal__badge" aria-hidden="true">!</div>
+        <div id="staff-action-badge" class="usr-action-confirm-modal__badge" aria-hidden="true">!</div>
         <p id="staff-action-eyebrow" class="usr-action-confirm-modal__eyebrow">Confirm action</p>
         <h2 id="staff-action-title" class="usr-action-confirm-modal__title">Confirm staff action?</h2>
         <p id="staff-action-description" class="usr-action-confirm-modal__description"></p>
@@ -834,6 +834,7 @@ $nextUsername = generate_staff_username();
     var actionDescription = document.getElementById('staff-action-description');
     var actionWarning = document.getElementById('staff-action-warning');
     var actionEyebrow = document.getElementById('staff-action-eyebrow');
+    var actionBadge = document.getElementById('staff-action-badge');
     var actionConfirm = actionModal ? actionModal.querySelector('[data-staff-action-confirm]') : null;
     var pendingAction = null;
     var actionOpener = null;
@@ -856,8 +857,11 @@ $nextUsername = generate_staff_username();
 
         pendingAction = {kind: kind, button: button, form: actionForm};
         actionOpener = button;
+        actionModal.classList.toggle('usr-action-confirm-modal--reset', kind === 'reset');
         actionWarning.hidden = false;
+        actionEyebrow.hidden = false;
         actionEyebrow.textContent = 'Confirm action';
+        actionBadge.textContent = kind === 'reset' ? '✓' : '!';
         actionWarning.textContent = '';
 
         if (kind === 'edit') {
@@ -867,6 +871,7 @@ $nextUsername = generate_staff_username();
             actionWarning.textContent = 'No changes will be saved until you select Save changes.';
             actionConfirm.textContent = 'Open editor';
         } else if (kind === 'reset') {
+            actionEyebrow.hidden = true;
             actionTitle.textContent = 'Reset password for ' + name + '?';
             actionDescription.textContent = 'A new temporary password will be generated and shown after the reset.';
             actionWarning.textContent = 'The staff member must use the temporary password and change it at their next login.';
