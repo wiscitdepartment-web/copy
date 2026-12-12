@@ -685,18 +685,21 @@ $nextUsername = generate_staff_username();
                                     type="button"
                                     class="dash-btn dash-btn-secondary"
                                     data-edit-staff="<?= e(json_encode($staffPayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)) ?>"
+                                    data-staff-action-open
+                                    data-staff-action-kind="edit"
+                                    data-staff-name="<?= e((string) $s['name']) ?>"
                                 >Edit</button>
-                                <form method="post" class="m-0 inline" onsubmit="return confirm('Reset to a temporary password? They must change it on next login.');">
+                                <form method="post" class="m-0 inline">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="reset_password">
                                     <input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
-                                    <button class="dash-btn dash-btn-secondary" type="submit">Reset</button>
+                                    <button class="dash-btn dash-btn-secondary" type="button" data-staff-action-open data-staff-action-kind="reset" data-staff-name="<?= e((string) $s['name']) ?>">Reset</button>
                                 </form>
-                                <form method="post" class="m-0 inline" onsubmit="return confirm(<?= $isActive ? "'Deactivate this staff member? They will not be able to sign in.'" : "'Reactivate this staff member?'" ?>);">
+                                <form method="post" class="m-0 inline">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="toggle_active">
                                     <input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
-                                    <button class="dash-btn <?= $isActive ? 'dash-btn-secondary usr-btn-danger' : 'dash-btn-primary' ?>" type="submit">
+                                    <button class="dash-btn <?= $isActive ? 'dash-btn-secondary usr-btn-danger' : 'dash-btn-primary' ?>" type="button" data-staff-action-open data-staff-action-kind="toggle" data-staff-name="<?= e((string) $s['name']) ?>" data-staff-active="<?= $isActive ? '1' : '0' ?>">
                                         <?= $isActive ? 'Deactivate' : 'Activate' ?>
                                     </button>
                                 </form>
@@ -707,7 +710,8 @@ $nextUsername = generate_staff_username();
                                     <button
                                         class="dash-btn dash-btn-secondary usr-btn-danger"
                                         type="button"
-                                        data-staff-delete-open
+                                        data-staff-action-open
+                                        data-staff-action-kind="delete"
                                         data-staff-name="<?= e((string) $s['name']) ?>"
                                         data-staff-username="<?= e((string) $s['username']) ?>"
                                     >Delete</button>
@@ -787,86 +791,23 @@ $nextUsername = generate_staff_username();
         </div>
     </div>
 </div>
-<div id="staff-delete-modal" class="usr-delete-modal" hidden>
-    <div class="usr-delete-modal__backdrop" data-staff-delete-close aria-hidden="true"></div>
-    <section class="usr-delete-modal__panel" role="dialog" aria-modal="true" aria-labelledby="staff-delete-title" aria-describedby="staff-delete-description">
-        <div class="usr-delete-modal__badge" aria-hidden="true">!</div>
-        <p class="usr-delete-modal__eyebrow">Permanent action</p>
-        <h2 id="staff-delete-title" class="usr-delete-modal__title">Delete staff member?</h2>
-        <p id="staff-delete-description" class="usr-delete-modal__description"></p>
-        <p class="usr-delete-modal__warning">This cannot be undone. Choose Deactivate instead if you need to keep their history.</p>
-        <div class="usr-delete-modal__actions">
-            <button type="button" class="usr-delete-modal__cancel" data-staff-delete-close data-staff-delete-cancel>Cancel</button>
-            <button type="button" class="usr-delete-modal__confirm" data-staff-delete-confirm>Delete permanently</button>
+<div id="staff-action-modal" class="usr-action-confirm-modal" hidden>
+    <div class="usr-action-confirm-modal__backdrop" data-staff-action-close aria-hidden="true"></div>
+    <section class="usr-action-confirm-modal__panel" role="dialog" aria-modal="true" aria-labelledby="staff-action-title" aria-describedby="staff-action-description">
+        <div class="usr-action-confirm-modal__badge" aria-hidden="true">!</div>
+        <p id="staff-action-eyebrow" class="usr-action-confirm-modal__eyebrow">Confirm action</p>
+        <h2 id="staff-action-title" class="usr-action-confirm-modal__title">Confirm staff action?</h2>
+        <p id="staff-action-description" class="usr-action-confirm-modal__description"></p>
+        <p id="staff-action-warning" class="usr-action-confirm-modal__warning" hidden></p>
+        <div class="usr-action-confirm-modal__actions">
+            <button type="button" class="usr-action-confirm-modal__cancel" data-staff-action-close data-staff-action-cancel>Cancel</button>
+            <button type="button" class="usr-action-confirm-modal__confirm" data-staff-action-confirm>Continue</button>
         </div>
     </section>
 </div>
 <script>
 (function () {
-    var deleteModal = document.getElementById('staff-delete-modal');
-    var deleteTitle = document.getElementById('staff-delete-title');
-    var deleteDescription = document.getElementById('staff-delete-description');
-    var deleteConfirm = deleteModal ? deleteModal.querySelector('[data-staff-delete-confirm]') : null;
-    var pendingDeleteForm = null;
-    var deleteOpener = null;
-
-    function closeDeleteModal() {
-        if (!deleteModal || deleteModal.hidden) return;
-        deleteModal.hidden = true;
-        document.body.classList.remove('overflow-hidden');
-        pendingDeleteForm = null;
-        if (deleteOpener) deleteOpener.focus();
-    }
-
-    if (deleteModal && deleteConfirm) {
-        document.querySelectorAll('[data-staff-delete-open]').forEach(function (button) {
-            button.addEventListener('click', function () {
-                pendingDeleteForm = button.closest('form');
-                if (!pendingDeleteForm) return;
-                deleteOpener = button;
-                var name = button.getAttribute('data-staff-name') || 'this staff member';
-                var username = button.getAttribute('data-staff-username') || '';
-                deleteTitle.textContent = 'Delete ' + name + '?';
-                deleteDescription.textContent = 'The account' + (username ? ' (' + username + ')' : '') + ' and its attendance, reports, overtime submissions, drafts, and other linked records will be permanently removed.';
-                deleteModal.hidden = false;
-                document.body.classList.add('overflow-hidden');
-                deleteModal.querySelector('[data-staff-delete-cancel]').focus();
-            });
-        });
-
-        deleteModal.querySelectorAll('[data-staff-delete-close]').forEach(function (element) {
-            element.addEventListener('click', closeDeleteModal);
-        });
-        deleteConfirm.addEventListener('click', function () {
-            var form = pendingDeleteForm;
-            if (!form) return;
-            pendingDeleteForm = null;
-            form.requestSubmit();
-        });
-        deleteModal.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                closeDeleteModal();
-                return;
-            }
-            if (event.key !== 'Tab') return;
-            var focusable = Array.prototype.slice.call(deleteModal.querySelectorAll('button:not([disabled])'));
-            if (!focusable.length) return;
-            var first = focusable[0];
-            var last = focusable[focusable.length - 1];
-            if (event.shiftKey && document.activeElement === first) {
-                event.preventDefault();
-                last.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-                event.preventDefault();
-                first.focus();
-            }
-        });
-    }
-
     var modal = document.getElementById('staff-edit-modal');
-    if (!modal) return;
-    var form = document.getElementById('staff-edit-form');
     var openBtn = null;
 
     function openModal(data, trigger) {
@@ -888,24 +829,127 @@ $nextUsername = generate_staff_username();
         document.getElementById('edit-staff-name').focus();
     }
 
+    var actionModal = document.getElementById('staff-action-modal');
+    var actionTitle = document.getElementById('staff-action-title');
+    var actionDescription = document.getElementById('staff-action-description');
+    var actionWarning = document.getElementById('staff-action-warning');
+    var actionEyebrow = document.getElementById('staff-action-eyebrow');
+    var actionConfirm = actionModal ? actionModal.querySelector('[data-staff-action-confirm]') : null;
+    var pendingAction = null;
+    var actionOpener = null;
+
+    function closeActionModal() {
+        if (!actionModal || actionModal.hidden) return;
+        actionModal.hidden = true;
+        document.body.classList.remove('overflow-hidden');
+        pendingAction = null;
+        if (actionOpener) actionOpener.focus();
+    }
+
+    function openActionModal(button) {
+        var kind = button.getAttribute('data-staff-action-kind') || '';
+        var name = button.getAttribute('data-staff-name') || 'this staff member';
+        var username = button.getAttribute('data-staff-username') || '';
+        var isActive = button.getAttribute('data-staff-active') === '1';
+        var actionForm = button.closest('form');
+        if (kind !== 'edit' && !actionForm) return;
+
+        pendingAction = {kind: kind, button: button, form: actionForm};
+        actionOpener = button;
+        actionWarning.hidden = false;
+        actionEyebrow.textContent = 'Confirm action';
+        actionWarning.textContent = '';
+
+        if (kind === 'edit') {
+            actionEyebrow.textContent = 'Staff details';
+            actionTitle.textContent = 'Edit ' + name + '?';
+            actionDescription.textContent = 'Open this staff member’s details to review or update their account.';
+            actionWarning.textContent = 'No changes will be saved until you select Save changes.';
+            actionConfirm.textContent = 'Open editor';
+        } else if (kind === 'reset') {
+            actionTitle.textContent = 'Reset password for ' + name + '?';
+            actionDescription.textContent = 'A new temporary password will be generated and shown after the reset.';
+            actionWarning.textContent = 'The staff member must use the temporary password and change it at their next login.';
+            actionConfirm.textContent = 'Reset password';
+        } else if (kind === 'toggle' && isActive) {
+            actionTitle.textContent = 'Deactivate ' + name + '?';
+            actionDescription.textContent = 'This staff member will no longer be able to sign in.';
+            actionWarning.textContent = 'Their account and records will be kept. You can reactivate them later.';
+            actionConfirm.textContent = 'Deactivate';
+        } else if (kind === 'toggle') {
+            actionTitle.textContent = 'Reactivate ' + name + '?';
+            actionDescription.textContent = 'This staff member will be able to sign in again.';
+            actionConfirm.textContent = 'Reactivate';
+            actionWarning.hidden = true;
+        } else if (kind === 'delete') {
+            actionEyebrow.textContent = 'Permanent action';
+            actionTitle.textContent = 'Delete ' + name + '?';
+            actionDescription.textContent = 'The account' + (username ? ' (' + username + ')' : '') + ' and its attendance, reports, overtime submissions, drafts, and other linked records will be permanently removed.';
+            actionWarning.textContent = 'This cannot be undone. Choose Deactivate instead if you need to keep their history.';
+            actionConfirm.textContent = 'Delete permanently';
+        } else {
+            pendingAction = null;
+            return;
+        }
+
+        actionModal.hidden = false;
+        document.body.classList.add('overflow-hidden');
+        actionModal.querySelector('[data-staff-action-cancel]').focus();
+    }
+
+    if (actionModal && actionConfirm) {
+        document.querySelectorAll('[data-staff-action-open]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                openActionModal(button);
+            });
+        });
+
+        actionModal.querySelectorAll('[data-staff-action-close]').forEach(function (element) {
+            element.addEventListener('click', closeActionModal);
+        });
+        actionConfirm.addEventListener('click', function () {
+            var action = pendingAction;
+            if (!action) return;
+            closeActionModal();
+            if (action.kind === 'edit') {
+                var raw = action.button.getAttribute('data-edit-staff');
+                if (!raw) return;
+                try {
+                    openModal(JSON.parse(raw), action.button);
+                } catch (err) {
+                    console.error(err);
+                }
+            } else if (action.form) {
+                action.form.requestSubmit();
+            }
+        });
+        actionModal.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeActionModal();
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            var focusable = Array.prototype.slice.call(actionModal.querySelectorAll('button:not([disabled])'));
+            if (!focusable.length) return;
+            var first = focusable[0];
+            var last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
+    }
+
     function closeModal() {
         modal.classList.add('hidden');
         modal.hidden = true;
         document.body.classList.remove('overflow-hidden');
         if (openBtn) openBtn.focus();
     }
-
-    document.querySelectorAll('[data-edit-staff]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var raw = btn.getAttribute('data-edit-staff');
-            if (!raw) return;
-            try {
-                openModal(JSON.parse(raw), btn);
-            } catch (err) {
-                console.error(err);
-            }
-        });
-    });
 
     modal.querySelectorAll('[data-staff-edit-close]').forEach(function (el) {
         el.addEventListener('click', closeModal);
