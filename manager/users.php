@@ -236,6 +236,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     : ((string) $row['name']) . ' has been deactivated.'
             );
         }
+    } elseif ($action === 'delete_staff') {
+        $id = (int) ($_POST['id'] ?? 0);
+        try {
+            $deletedName = delete_staff_account(db(), $id);
+            if ($deletedName === null) {
+                flash('error', 'Staff member not found.');
+            } else {
+                flash('success', $deletedName . ' was permanently deleted with all linked records.');
+            }
+        } catch (Throwable $e) {
+            error_log('Failed to delete staff account: ' . $e->getMessage());
+            flash('error', 'Could not delete the staff member. No changes were made.');
+        }
     } elseif ($action === 'create_director') {
         $name = clean_line(posted_text($_POST, 'name'));
         $username = posted_text($_POST, 'username');
@@ -681,6 +694,13 @@ $nextUsername = generate_staff_username();
                                     <button class="dash-btn <?= $isActive ? 'dash-btn-secondary usr-btn-danger' : 'dash-btn-primary' ?>" type="submit">
                                         <?= $isActive ? 'Deactivate' : 'Activate' ?>
                                     </button>
+                                </form>
+                                <?php $deleteConfirmation = 'Permanently delete ' . (string) $s['name'] . ' (' . (string) $s['username'] . ')? This also removes their attendance, reports, overtime submissions, drafts, and other linked records. Use Deactivate to keep history.'; ?>
+                                <form method="post" class="m-0 inline" onsubmit="return confirm(<?= e(json_encode($deleteConfirmation, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)) ?>);">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="delete_staff">
+                                    <input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
+                                    <button class="dash-btn dash-btn-secondary usr-btn-danger" type="submit">Delete</button>
                                 </form>
                             </div>
                         </td>

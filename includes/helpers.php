@@ -2299,6 +2299,39 @@ function current_user(): ?array
     return $_SESSION['user'] ?? null;
 }
 
+/** Permanently delete a staff account and the records that reference it. */
+function delete_staff_account(PDO $pdo, int $staffId): ?string
+{
+    if ($staffId < 1) {
+        return null;
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare("SELECT name FROM users WHERE id = ? AND role = 'staff' LIMIT 1");
+        $stmt->execute([$staffId]);
+        $name = $stmt->fetchColumn();
+        if ($name === false) {
+            $pdo->rollBack();
+            return null;
+        }
+
+        $delete = $pdo->prepare("DELETE FROM users WHERE id = ? AND role = 'staff'");
+        $delete->execute([$staffId]);
+        if ($delete->rowCount() !== 1) {
+            throw new RuntimeException('Staff account was not deleted.');
+        }
+
+        $pdo->commit();
+        return (string) $name;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+
 /** @return string|null Error message, or null if OK */
 function validate_new_password(string $password, string $confirm): ?string
 {
