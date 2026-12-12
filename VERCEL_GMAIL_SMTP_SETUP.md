@@ -11,7 +11,7 @@ In **Project Settings → Environment Variables**, add these for Production (and
 | `EMAIL_PROVIDER` | `gmail` (optional; Gmail is the default) |
 | `GMAIL_ADDRESS` | Full Gmail or Google Workspace address used to authenticate |
 | `GMAIL_APP_PASSWORD` | Google App Password; do not use your normal account password |
-| `GMAIL_FROM_EMAIL` | Optional sender address; defaults to `GMAIL_ADDRESS` and must be an allowed Gmail send-as address |
+| `GMAIL_FROM_EMAIL` | Optional sender address; defaults to `GMAIL_ADDRESS` and must be an allowed Gmail send-as address. Blank or malformed values fall back to `GMAIL_ADDRESS`. |
 | `GMAIL_SMTP_PORT` | Optional; `587` by default, or `465` |
 
 Google requires 2-Step Verification before creating an App Password. Keep the password only in Vercel environment variables, never in source control or chat. Save the variables and redeploy so the deployment receives them.

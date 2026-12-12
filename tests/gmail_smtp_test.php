@@ -18,6 +18,23 @@ $expectFailure = static function (callable $operation, string $messagePart) use 
     throw new RuntimeException('Expected validation failure was not raised.');
 };
 
+$assert(
+    gmail_smtp_resolve_from_email('invalid sender value', 'sender@gmail.com') === 'sender@gmail.com',
+    'An invalid optional sender should fall back to the authenticated Gmail address.'
+);
+$assert(
+    gmail_smtp_resolve_from_email('', 'sender@gmail.com') === 'sender@gmail.com',
+    'An empty optional sender should use the authenticated Gmail address.'
+);
+$assert(
+    gmail_smtp_resolve_from_email('alias@example.com', 'sender@gmail.com') === 'alias@example.com',
+    'A valid configured sender should be preserved.'
+);
+$expectFailure(
+    static fn() => gmail_smtp_resolve_from_email('alias@example.com', 'invalid account'),
+    'GMAIL_ADDRESS must be a valid'
+);
+
 $html = '<p>Welcome, staff.</p><p>Temporary password: abc123</p>';
 $message = gmail_smtp_build_message(
     'staff@example.com',

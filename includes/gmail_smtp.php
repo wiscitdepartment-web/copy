@@ -75,6 +75,21 @@ function gmail_smtp_plain_text(string $html): string
     return trim(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 }
 
+function gmail_smtp_resolve_from_email(string $configuredFrom, string $authenticatedAddress): string
+{
+    $authenticatedAddress = trim($authenticatedAddress);
+    if (!filter_var($authenticatedAddress, FILTER_VALIDATE_EMAIL)) {
+        throw new RuntimeException('GMAIL_ADDRESS must be a valid Gmail or Google Workspace email address.');
+    }
+
+    $configuredFrom = trim($configuredFrom);
+    if ($configuredFrom === '' || !filter_var($configuredFrom, FILTER_VALIDATE_EMAIL)) {
+        return $authenticatedAddress;
+    }
+
+    return $configuredFrom;
+}
+
 function gmail_smtp_build_message(string $to, string $from, string $fromName, string $subject, string $htmlContent, array $options = []): string
 {
     foreach (['to' => $to, 'from' => $from] as $name => $address) {
@@ -146,7 +161,6 @@ function gmail_smtp_send_email(string $to, string $subject, string $htmlContent,
 {
     $user = trim((string) (getenv('GMAIL_ADDRESS') ?: ''));
     $password = preg_replace('/\s+/', '', (string) (getenv('GMAIL_APP_PASSWORD') ?: ''));
-    $from = trim((string) ($options['from'] ?? (getenv('GMAIL_FROM_EMAIL') ?: $user)));
     $fromName = (string) ($options['from_name'] ?? 'DASW');
 
     if ($user === '' || $password === '') {
@@ -155,6 +169,8 @@ function gmail_smtp_send_email(string $to, string $subject, string $htmlContent,
     if (!filter_var($user, FILTER_VALIDATE_EMAIL)) {
         throw new RuntimeException('GMAIL_ADDRESS must be a valid Gmail or Google Workspace email address.');
     }
+    $configuredFrom = $options['from'] ?? getenv('GMAIL_FROM_EMAIL');
+    $from = gmail_smtp_resolve_from_email((string) ($configuredFrom === false ? '' : $configuredFrom), $user);
     $message = gmail_smtp_build_message($to, $from, $fromName, $subject, $htmlContent, $options);
 
     $port = (int) (getenv('GMAIL_SMTP_PORT') ?: 587);
