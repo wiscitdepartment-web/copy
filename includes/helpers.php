@@ -462,6 +462,16 @@ function generate_temp_password(): string
     return $out;
 }
 
+/** Use a new temporary password when a staff email changes and no password was entered. */
+function staff_update_password_for_email(string $password, bool $emailChanged, string $email): string
+{
+    if ($password === '' && $emailChanged && trim($email) !== '') {
+        return generate_temp_password();
+    }
+
+    return $password;
+}
+
 /** True when password is 3 A–Z letters + 3 digits (temp-password format). */
 function is_temp_password_format(string $password): bool
 {

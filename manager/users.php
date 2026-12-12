@@ -133,6 +133,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $fail($error);
         }
 
+        $generatedPasswordForEmailChange = $password === '' && $emailChanged && trim($f['email']) !== '';
+        $password = staff_update_password_for_email($password, $emailChanged, $f['email']);
+
         $active = isset($_POST['active']) ? 1 : 0;
         $forceChange = isset($_POST['must_change_password']) ? 1 : 0;
         $pdo = db();
@@ -173,7 +176,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $emailNote = ' Updated credentials sent to ' . $f['email'] . '.';
             } catch (Throwable $e) {
                 error_log('Failed to send updated credential email: ' . $e->getMessage());
-                $emailNote = ' Password updated, but the credential email failed. Check the email configuration and server logs.';
+                $emailNote = $generatedPasswordForEmailChange
+                    ? ' Credential email failed. Temporary password: ' . $password . '. Share it securely with the employee and check the email configuration and server logs.'
+                    : ' Password updated, but the credential email failed. Check the email configuration and server logs.';
             }
         } elseif ($password !== '') {
             $emailNote = ' Password updated, but no email address is set to receive the credentials.';
@@ -747,7 +752,7 @@ $nextUsername = generate_staff_username();
                     </label>
                     <label class="<?= e(ui_label()) ?>">Email <span class="font-normal text-muted-foreground">(optional)</span>
                         <input class="<?= e(ui_input()) ?>" type="email" name="email" id="edit-staff-email" placeholder="employee@example.com" maxlength="255">
-                        <span class="usr-hint">Update to send credential emails.</span>
+                        <span class="usr-hint">Changing this email resets the password and sends temporary credentials to the new address. The employee must change it at next login.</span>
                     </label>
                     <label class="<?= e(ui_label()) ?>">Hire date <span class="font-normal text-muted-foreground">(optional)</span>
                         <input class="<?= e(ui_input()) ?>" type="date" name="hired_on" id="edit-staff-hired" min="1970-01-01" max="<?= e(today_date()) ?>">
