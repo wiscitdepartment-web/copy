@@ -219,7 +219,7 @@ function qf_note(string $variant): string
     if ($variant === 'actual') {
         return "NOTE: Upon completing your assigned objectives, please document and update your scope of work report to ensure transparency and project alignment. Accurately reporting completed tasks assists management in tracking project milestones, assessing resource allocation, and maintaining professional accountability. Please submit your Daily Accomplishment Report the same day, from " . dar_opens_label() . ' to ' . dar_closes_label() . ' only. After ' . dar_closes_label() . ' it can no longer be submitted.';
     }
-    return "NOTE: Utilizing a daily to-do list report optimizes time management, minimizes operational stress, and ensures effective task tracking across key responsibilities. Documenting objectives fosters greater prioritization and professional accountability throughout the workday.\nPlease submit your Advance the same day only, from 12:00 AM to 9:00 AM. After 9:00 AM it can no longer be submitted.";
+    return "NOTE: Utilizing a daily to-do list report optimizes time management, minimizes operational stress, and ensures effective task tracking across key responsibilities. Documenting objectives fosters greater prioritization and professional accountability throughout the workday.\nPlease submit your Advance the same day only, from 12:00 AM to 8:00 AM. After 8:00 AM it can no longer be submitted.";
 }
 
 /** Settings row, read once per request (pass $refresh after saving to re-read). */
@@ -623,7 +623,7 @@ function active_reminders(array $user): array
     if (!$advance && !$advanceOpen && advance_window($user, $today, $settings) === 'afternoon') {
         $out[] = [
             'level' => 'urgent',
-            'text' => 'You missed the ' . advance_deadline_label($settings) . ' cut-off. Submit an afternoon Advance for 1:00 – 5:00 PM by '
+            'text' => 'You missed the 8:00 AM cut-off. Submit an afternoon Advance for 1:00 – 5:00 PM by '
                 . format_clock(afternoon_advance_cutoff()) . ' to be recorded as Half-day instead of Absent.',
             'href' => base_url('advance.php'),
         ];
@@ -1695,11 +1695,12 @@ function advance_deadline_time(?array $settings = null): string
     return $configured === '08:00:00' ? '09:00:00' : $configured;
 }
 
-/** The effective Advance cut-off from settings, formatted for display. */
+/** Display the legacy 8:00 AM wording while the effective default cutoff is 9:00 AM. */
 function advance_deadline_label(?array $settings = null): string
 {
     $settings = $settings ?? get_settings();
-    return format_clock(advance_deadline_time($settings));
+    $deadline = advance_deadline_time($settings);
+    return $deadline === '09:00:00' ? '8:00 AM' : format_clock($deadline);
 }
 
 function clock_hms(string $time): string

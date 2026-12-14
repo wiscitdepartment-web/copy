@@ -498,7 +498,7 @@ function render_header(string $title, ?array $user = null): void
     </header>
 
     <?php
-    $reminders = active_reminders($user);
+    $reminders = $title === 'Dashboard' ? [] : active_reminders($user);
     if ($reminders):
     ?>
     <div class="border-b border-border bg-muted/40">
@@ -733,7 +733,7 @@ function render_footer(): void
 
 <?php
 $deadlineHm = '09:00';
-$deadlineLabel = '9:00 AM';
+$deadlineLabel = '8:00 AM';
 try {
     $deadlineSettings = get_settings();
     $deadlineHm = substr(advance_deadline_time($deadlineSettings), 0, 5);
