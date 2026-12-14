@@ -11,13 +11,14 @@ function chatbot_chunks_path(): string
     return dirname(__DIR__) . '/docs/company-profile-chunks.json';
 }
 
-function chatbot_load_chunks(): array
+function chatbot_load_chunks(?string $path = null): array
 {
-    $path = chatbot_chunks_path();
-    if (!is_file($path)) {
-        return [];
+    $path = $path ?? chatbot_chunks_path();
+    $data = is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
+    if (!is_array($data) || !isset($data['chunks']) || !is_array($data['chunks'])) {
+        $fallback = __DIR__ . '/company_profile_knowledge.php';
+        $data = is_file($fallback) ? require $fallback : null;
     }
-    $data = json_decode((string) file_get_contents($path), true);
     if (!is_array($data) || !isset($data['chunks']) || !is_array($data['chunks'])) {
         return [];
     }
