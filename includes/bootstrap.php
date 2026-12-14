@@ -497,32 +497,6 @@ function render_header(string $title, ?array $user = null): void
         </div>
     </header>
 
-    <?php
-    $isDashboard = in_array($title, ['Dashboard', 'Manager Dashboard', 'Board monitoring'], true);
-    $reminders = $isDashboard ? [] : active_reminders($user);
-    if ($reminders):
-    ?>
-    <div class="border-b border-border bg-muted/40">
-        <div class="mx-auto flex max-w-6xl flex-col gap-2 px-3 py-2 sm:px-4">
-            <?php foreach ($reminders as $rem): ?>
-                <?php
-                $level = $rem['level'] ?? 'info';
-                $alertVariant = match ($level) {
-                    'urgent' => 'destructive',
-                    'warn' => 'warning',
-                    default => 'info',
-                };
-                $body = '';
-                if (!empty($rem['href'])) {
-                    $body = '<a class="font-medium underline underline-offset-4" href="' . e($rem['href']) . '">Open →</a>';
-                }
-                echo ui_alert($alertVariant, (string) $rem['text'], $body);
-                ?>
-            <?php endforeach; ?>
-        </div>
-    </div>
-    <?php endif; ?>
-
     <main class="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-4 sm:py-8">
         <?php if ($flash): ?>
             <?php render_flash_modal($flash); ?>
