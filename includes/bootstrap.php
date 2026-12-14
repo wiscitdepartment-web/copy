@@ -498,7 +498,8 @@ function render_header(string $title, ?array $user = null): void
     </header>
 
     <?php
-    $reminders = $title === 'Dashboard' ? [] : active_reminders($user);
+    $isDashboard = in_array($title, ['Dashboard', 'Manager Dashboard', 'Board monitoring'], true);
+    $reminders = $isDashboard ? [] : active_reminders($user);
     if ($reminders):
     ?>
     <div class="border-b border-border bg-muted/40">
