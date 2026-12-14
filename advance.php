@@ -116,7 +116,7 @@ render_header('Advance Report', $user);
         Planned scope of work for today. Submit from
         <strong class="text-foreground">12:00 AM</strong>
         to
-        <strong class="text-foreground"><?= e(advance_deadline_label($settings)) ?></strong>
+        <strong class="text-foreground">8:00 AM</strong>
         the same day to mark attendance Present.
     </p>
     <?php if ($afternoon): ?>

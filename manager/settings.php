@@ -158,7 +158,7 @@ render_header('Settings', $user);
             <input type="hidden" name="action" value="save_settings">
             <div class="set-form-grid">
                 <label class="<?= e(ui_label()) ?>">Advance deadline
-                    <input class="<?= e(ui_input()) ?>" type="time" name="advance_deadline" value="<?= e(substr($settings['advance_deadline'], 0, 5)) ?>" min="05:00" max="12:00" required>
+                    <input class="<?= e(ui_input()) ?>" type="time" name="advance_deadline" value="<?= e(substr(advance_deadline_time($settings), 0, 5)) ?>" min="05:00" max="12:00" required>
                 </label>
                 <label class="<?= e(ui_label()) ?>">Reminder lead (minutes)
                     <input class="<?= e(ui_input()) ?>" type="number" name="reminder_lead_minutes" min="5" max="480"

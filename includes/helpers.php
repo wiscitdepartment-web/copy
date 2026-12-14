@@ -219,7 +219,7 @@ function qf_note(string $variant): string
     if ($variant === 'actual') {
         return "NOTE: Upon completing your assigned objectives, please document and update your scope of work report to ensure transparency and project alignment. Accurately reporting completed tasks assists management in tracking project milestones, assessing resource allocation, and maintaining professional accountability. Please submit your Daily Accomplishment Report the same day, from " . dar_opens_label() . ' to ' . dar_closes_label() . ' only. After ' . dar_closes_label() . ' it can no longer be submitted.';
     }
-    return "NOTE: Utilizing a daily to-do list report optimizes time management, minimizes operational stress, and ensures effective task tracking across key responsibilities. Documenting objectives fosters greater prioritization and professional accountability throughout the workday.\nPlease submit your Advance the same day only, from 12:00 AM to 8:00 AM. After 8:00 AM it can no longer be submitted.";
+    return "NOTE: Utilizing a daily to-do list report optimizes time management, minimizes operational stress, and ensures effective task tracking across key responsibilities. Documenting objectives fosters greater prioritization and professional accountability throughout the workday.\nPlease submit your Advance the same day only, from 12:00 AM to 9:00 AM. After 9:00 AM it can no longer be submitted.";
 }
 
 /** Settings row, read once per request (pass $refresh after saving to re-read). */
@@ -605,10 +605,11 @@ function active_reminders(array $user): array
 
     $uid = (int) $user['id'];
     $advance = fetch_report($uid, $today, 'advance');
-    $advanceOpen = is_before_deadline($today, $settings['advance_deadline']);
+    $deadlineTime = advance_deadline_time($settings);
+    $advanceOpen = is_before_deadline($today, $deadlineTime);
 
     if (!$advance && $advanceOpen) {
-        $left = seconds_until_deadline($today, $settings['advance_deadline']);
+        $left = seconds_until_deadline($today, $deadlineTime);
         if ($left <= $lead) {
             $out[] = [
                 'level' => 'urgent',
@@ -1349,7 +1350,7 @@ function ensure_absent_for_date(string $date): void
     $now = new DateTimeImmutable('now', $tz);
     $deadline = DateTimeImmutable::createFromFormat(
         'Y-m-d H:i:s',
-        $date . ' ' . $settings['advance_deadline'],
+        $date . ' ' . advance_deadline_time($settings),
         $tz
     );
     if (!$deadline || $now < $deadline) {
@@ -1463,7 +1464,7 @@ function ensure_absent_backfill(int $maxDays = 120): void
     }
 
     $today = today_date();
-    $past = !is_before_deadline($today, (string) get_settings()['advance_deadline']);
+    $past = !is_before_deadline($today, advance_deadline_time());
     $signature = $today . '|' . ($past ? '1' : '0') . '|' . $row['c'] . '|' . $row['sig'];
     if (session_status() === PHP_SESSION_ACTIVE && ($_SESSION['absent_backfill_sig'] ?? '') === $signature) {
         return;
@@ -1479,7 +1480,7 @@ function ensure_absent_backfill(int $maxDays = 120): void
         static function (string $day) use ($settings, $tz, $now): bool {
             $deadline = DateTimeImmutable::createFromFormat(
                 'Y-m-d H:i:s',
-                $day . ' ' . $settings['advance_deadline'],
+                $day . ' ' . advance_deadline_time($settings),
                 $tz
             );
             return $deadline !== false && $now >= $deadline;
@@ -1546,7 +1547,7 @@ function advance_window(array $user, string $date, ?array $settings = null): str
 
 function advance_window_uncached(array $user, string $date, array $settings): string
 {
-    if (is_submission_open($user, $date, (string) $settings['advance_deadline'])) {
+    if (is_submission_open($user, $date, advance_deadline_time($settings))) {
         return 'full';
     }
     if ($date !== today_date() || !is_before_deadline($date, afternoon_advance_cutoff())) {
@@ -1631,13 +1632,13 @@ function advance_exemption_copy(string $reason, array $user): array
     };
 }
 
-/** First calendar day on the job: not auto-marked Absent. Advance still closes at 8:00 AM. */
+/** First calendar day on the job: not auto-marked Absent. Advance still closes at the configured deadline. */
 function has_join_day_grace(array $user, string $date): bool
 {
     return user_joined_on($user) === $date;
 }
 
-/** Advance is open only from 12:00 AM to the deadline (default 8:00 AM) on that same day. */
+/** Advance is open only from 12:00 AM to the configured deadline (default 9:00 AM) on that same day. */
 function is_submission_open(array $user, string $date, string $deadlineTime): bool
 {
     unset($user);
@@ -1686,11 +1687,19 @@ function format_clock(string $time): string
     return $dt ? $dt->format('g:i A') : $time;
 }
 
-/** The Advance cut-off from settings, formatted for display (e.g. "8:00 AM"). */
+/** Resolve the new 9:00 AM default while preserving other configured cut-offs. */
+function advance_deadline_time(?array $settings = null): string
+{
+    $settings = $settings ?? get_settings();
+    $configured = clock_hms((string) ($settings['advance_deadline'] ?? '09:00:00'));
+    return $configured === '08:00:00' ? '09:00:00' : $configured;
+}
+
+/** The effective Advance cut-off from settings, formatted for display. */
 function advance_deadline_label(?array $settings = null): string
 {
     $settings = $settings ?? get_settings();
-    return format_clock((string) ($settings['advance_deadline'] ?? '08:00:00'));
+    return format_clock(advance_deadline_time($settings));
 }
 
 function clock_hms(string $time): string
@@ -2741,7 +2750,7 @@ function staff_weekly_summary(int $userId, string $to): array
     foreach ($week as $ymd) {
         $state = $att[$ymd] ?? null;
         if ($state === null) {
-            $state = isset($advanceDates[$ymd]) ? 'present' : (is_before_deadline($ymd, (string) (get_settings()['advance_deadline'] ?? '08:00:00')) ? 'pending' : 'closed');
+            $state = isset($advanceDates[$ymd]) ? 'present' : (is_before_deadline($ymd, advance_deadline_time()) ? 'pending' : 'closed');
         }
         if ($state === 'present') {
             $counts['present']++;

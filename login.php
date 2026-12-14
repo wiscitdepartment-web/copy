@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $appName = app_config()['app_name'];
-$deadline = $settings ? advance_deadline_label($settings) : '8:00 AM';
+$deadline = $settings ? advance_deadline_label($settings) : '9:00 AM';
 $heroImg = base_url('img/login-bg.jpg');
 $heroVideo = base_url('img/login-bg.mp4');
 $logoImg = base_url('img/LOGO.png');

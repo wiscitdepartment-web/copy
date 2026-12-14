@@ -732,11 +732,12 @@ function render_footer(): void
 </script>
 
 <?php
-$deadlineHm = '08:00';
-$deadlineLabel = '8:00 AM';
+$deadlineHm = '09:00';
+$deadlineLabel = '9:00 AM';
 try {
-    $deadlineHm = substr((string) (get_settings()['advance_deadline'] ?? '08:00:00'), 0, 5);
-    $deadlineLabel = advance_deadline_label();
+    $deadlineSettings = get_settings();
+    $deadlineHm = substr(advance_deadline_time($deadlineSettings), 0, 5);
+    $deadlineLabel = advance_deadline_label($deadlineSettings);
 } catch (Throwable $e) {
 }
 ?>

@@ -50,7 +50,7 @@ CREATE TABLE users (
 
 CREATE TABLE settings (
   id TINYINT UNSIGNED NOT NULL PRIMARY KEY DEFAULT 1,
-  advance_deadline TIME NOT NULL DEFAULT '08:00:00',
+  advance_deadline TIME NOT NULL DEFAULT '09:00:00',
   actual_deadline TIME NOT NULL DEFAULT '17:00:00',
   reminder_lead_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 60,
   timezone VARCHAR(64) NOT NULL DEFAULT 'Asia/Manila',
@@ -240,7 +240,7 @@ ALTER TABLE weekly_award_reports ADD CONSTRAINT fk_weekly_award_created_by FOREI
 
 INSERT INTO settings (id, advance_deadline, actual_deadline, timezone, announcement) VALUES (
   1,
-  '08:00:00',
+  '09:00:00',
   '17:00:00',
   'Asia/Manila',
   'ANNOUNCEMENT: Mandatory Daily Advance Report Requirement\n\nTo: All Staff / Team Members\nSubject: Important Notice: Daily Advance Report & Attendance Deadline\n\nPlease be reminded that the Daily Advance Report must be submitted on time every working day.\n\nPolicy Update: Moving forward, submitting your Daily Advance Report before the designated deadline is required to mark your attendance for the day.\n\nImportant: Failure to submit your Daily Advance Report prior to the deadline will result in \"No Attendance\" / marked absent for that day, regardless of your physical or online presence.\n\nIf you encounter any technical issues or unforeseen circumstances, please notify HR before the deadline.\n\nThank you for your cooperation and prompt compliance.'

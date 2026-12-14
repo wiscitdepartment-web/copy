@@ -152,15 +152,16 @@ $attStmt = db()->prepare('SELECT status FROM attendance WHERE user_id = ? AND at
 $attStmt->execute([(int) $user['id'], $today]);
 $attendance = $attStmt->fetchColumn() ?: null;
 
-$advanceOpen = is_submission_open($user, $today, $settings['advance_deadline']);
-$advanceSecondsLeft = seconds_until_deadline($today, $settings['advance_deadline']);
+$deadlineTime = advance_deadline_time($settings);
+$advanceOpen = is_submission_open($user, $today, $deadlineTime);
+$advanceSecondsLeft = seconds_until_deadline($today, $deadlineTime);
 $workingDay = is_working_day($today);
 
 // This-week summary for the staff panel
 $weekSummary = staff_weekly_summary((int) $user['id'], $today);
 
 // Only auto-absent after deadline when NOT on join-day grace
-if (!$joinGrace && !$advance && !is_before_deadline($today, $settings['advance_deadline']) && !$attendance) {
+if (!$joinGrace && !$advance && !is_before_deadline($today, $deadlineTime) && !$attendance) {
     ensure_absent_for_date($today);
     $attStmt->execute([(int) $user['id'], $today]);
     $attendance = $attStmt->fetchColumn() ?: null;
